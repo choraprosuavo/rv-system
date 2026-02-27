@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🔐 PAINEL DO DONO - RV SYSTEM</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', monospace;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: #00ff00;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: #ff0000;
+            text-align: center;
+            font-size: 40px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #ff0000;
+            animation: piscar 1s infinite;
+        }
+        
+        @keyframes piscar {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: #111;
+            border: 2px solid #ff0000;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(255,0,0,0.3);
+        }
+        
+        .stat-card .numero {
+            font-size: 40px;
+            font-weight: bold;
+            color: #ff0000;
+        }
+        
+        .stat-card .label {
+            font-size: 14px;
+            color: #00ff00;
+            margin-top: 10px;
+        }
+        
+        .painel-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        
+        .painel-card {
+            background: #111;
+            border: 2px solid #ff0000;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .painel-card h2 {
+            color: #ff0000;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ff0000;
+            padding-bottom: 10px;
+        }
+        
+        input, select, textarea {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: #000;
+            border: 2px solid #ff0000;
+            color: #00ff00;
+            font-size: 16px;
+            border-radius: 5px;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, #ff0000, #8b0000);
+            border: none;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px 0;
+            border: 2px solid #fff;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 30px #ff0000;
+        }
+        
+        .btn-perigo {
+            background: linear-gradient(45deg, #ff4444, #8b0000);
+        }
+        
+        .tabela-keys {
+            max-height: 400px;
+            overflow-y: auto;
+            background: #000;
+            padding: 10px;
+            border: 1px solid #ff0000;
+        }
+        
+        .key-item {
+            padding: 10px;
+            margin: 5px 0;
+            border-left: 4px solid;
+            background: #0a0a0a;
+            font-size: 14px;
+        }
+        
+        .key-ativa { border-color: #00ff00; }
+        .key-expirada { border-color: #ff0000; }
+        .key-usada { border-color: #ffff00; }
+        .key-vitalicia { border-color: #aa00ff; }
+        
+        .key-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .badge {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .badge-ativa { background: #00ff00; color: black; }
+        .badge-expirada { background: #ff0000; color: white; }
+        .badge-vitalicia { background: #aa00ff; color: white; }
+        
+        .acoes {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .acoes button {
+            padding: 8px;
+            font-size: 12px;
+            margin: 0;
+        }
+        
+        .login-screen {
+            max-width: 400px;
+            margin: 100px auto;
+            background: #111;
+            padding: 40px;
+            border: 2px solid #ff0000;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .login-screen h2 {
+            color: #ff0000;
+            margin-bottom: 30px;
+        }
+        
+        .data-atual {
+            text-align: right;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #000;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #ff0000;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="loginScreen">
+        <div class="login-screen">
+            <h1>🔐 RV SYSTEM</h1>
+            <h2>PAINEL DO DONO</h2>
+            <input type="password" id="senhaDonoLogin" placeholder="SENHA DO DONO">
+            <button onclick="autenticarDono()">ACESSAR PAINEL</button>
+            <div style="margin-top: 20px; color: #666; font-size: 12px;">
+                Senha padrão: 123456
+            </div>
+        </div>
+    </div>
+    
+    <div class="container" id="painelDono" style="display: none;">
+        <div class="data-atual">
+            📅 <span id="dataAtual"></span>
+        </div>
+        
+        <h1>⚡ PAINEL DO DONO ⚡</h1>
+        
+        <!-- Cards de estatísticas -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="numero" id="totalKeys">0</div>
+                <div class="label">TOTAL DE KEYS</div>
+            </div>
+            <div class="stat-card">
+                <div class="numero" id="keysAtivas">0</div>
+                <div class="label">KEYS ATIVAS</div>
+            </div>
+            <div class="stat-card">
+                <div class="numero" id="keysExpiradas">0</div>
+                <div class="label">KEYS EXPIRADAS</div>
+            </div>
+            <div class="stat-card">
+                <div class="numero" id="totalClientes">0</div>
+                <div class="label">CLIENTES</div>
+            </div>
+        </div>
+        
+        <div class="painel-grid">
+            <!-- Coluna esquerda - Gerar keys -->
+            <div>
+                <div class="painel-card">
+                    <h2>🔑 GERAR NOVA KEY</h2>
+                    
+                    <input type="text" id="nomeCliente" placeholder="NOME DO CLIENTE">
+                    
+                    <select id="tipoKey">
+                        <option value="DIARIA">DIÁRIA - R$5 (1 dia)</option>
+                        <option value="SEMANAL">SEMANAL - R$15 (7 dias)</option>
+                        <option value="MENSAL">MENSAL - R$30 (30 dias)</option>
+                        <option value="VITALICIA">VITALÍCIA - R$50 (pra sempre)</option>
+                    </select>
+                    
+                    <button onclick="gerarKey()">🎲 GERAR KEY</button>
+                    
+                    <div id="keyGerada" style="margin-top: 20px; padding: 20px; background: #000; border: 2px solid #ff0000; border-radius: 5px; text-align: center; font-size: 20px; word-break: break-all; display: none;">
+                    </div>
+                </div>
+                
+                <div class="painel-card">
+                    <h2>⚙️ FERRAMENTAS</h2>
+                    
+                    <button onclick="exportarDados()">📤 EXPORTAR DADOS</button>
+                    
+                    <button onclick="importarDados()">📥 IMPORTAR DADOS</button>
+                    
+                    <button class="btn-perigo" onclick="resetarSistema()">💣 RESETAR SISTEMA</button>
+                    
+                    <button onclick="sairPainel()">🚪 SAIR</button>
+                </div>
+            </div>
+            
+            <!-- Coluna direita - Listas -->
+            <div>
+                <div class="painel-card">
+                    <h2>📋 KEYS GERADAS</h2>
+                    
+                    <!-- Filtros -->
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <select id="filtroKeys" style="flex: 2;" onchange="filtrarKeys()">
+                            <option value="TODAS">TODAS AS KEYS</option>
+                            <option value="ATIVAS">ATIVAS</option>
+                            <option value="EXPIRADAS">EXPIRADAS</option>
+                            <option value="USADAS">USADAS</option>
+                            <option value="VITALICIAS">VITALÍCIAS</option>
+                        </select>
+                        
+                        <input type="text" id="buscaKey" placeholder="🔍 Buscar key ou cliente" style="flex: 3;" onkeyup="filtrarKeys()">
+                    </div>
+                    
+                    <div class="tabela-keys" id="listaKeys">
+                        <!-- Keys aparecem aqui -->
+                    </div>
+                </div>
+                
+                <div class="painel-card">
+                    <h2>👥 CLIENTES REGISTRADOS</h2>
+                    
+                    <div class="tabela-keys" id="listaClientes">
+                        <!-- Clientes aparecem aqui -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <audio id="som" preload="auto">
+        <source src="https://www.myinstants.com/media/sounds/abra-o-portao.mp3" type="audio/mpeg">
+    </audio>
+    
+    <script>
+        // =============================================
+        // BANCO DE DADOS
+        // =============================================
+        let bancoDeDados = {
+            dono: {
+                senha: "123456"
+            },
+            keys: [],
+            usuarios: [],
+            config: {
+                ultimoAcesso: new Date().toISOString()
+            }
+        };
+        
+        // Tipos de key
+        const tiposKey = {
+            DIARIA: { dias: 1, nome: "DIÁRIA" },
+            SEMANAL: { dias: 7, nome: "SEMANAL" },
+            MENSAL: { dias: 30, nome: "MENSAL" },
+            VITALICIA: { dias: 9999, nome: "VITALÍCIA" }
+        };
+        
+        // Carregar dados salvos
+        function carregarDados() {
+            const dados = localStorage.getItem('rvSystemDono');
+            if(dados) {
+                bancoDeDados = JSON.parse(dados);
+            } else {
+                // Dados iniciais
+                bancoDeDados.keys.push({
+                    key: "RV-ADMIN-2025",
+                    usuario: "admin",
+                    tipo: "VITALICIA",
+                    criada: new Date().toISOString(),
+                    expira: new Date(9999, 11, 31).toISOString(),
+                    usada: false,
+                    ativa: true
+                });
+                salvarDados();
+            }
+        }
+        
+        function salvarDados() {
+            localStorage.setItem('rvSystemDono', JSON.stringify(bancoDeDados));
+            atualizarTudo();
+        }
+        
+        // =============================================
+        // AUTENTICAÇÃO
+        // =============================================
+        function autenticarDono() {
+            const senha = document.getElementById('senhaDonoLogin').value;
+            
+            if(senha === bancoDeDados.dono.senha) {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('painelDono').style.display = 'block';
+                document.getElementById('dataAtual').innerText = new Date().toLocaleString();
+                atualizarTudo();
+                
+                // Tocar som de boas vindas
+                document.getElementById('som').play().catch(() => {});
+            } else {
+                alert('❌ SENHA ERRADA!');
+            }
+        }
+        
+        function sairPainel() {
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('painelDono').style.display = 'none';
+            document.getElementById('senhaDonoLogin').value = '';
+        }
+        
+        // =============================================
+        // GERAR KEY
+        // =============================================
+        function gerarKey() {
+            const nome = document.getElementById('nomeCliente').value;
+            const tipo = document.getElementById('tipoKey').value;
+            
+            if(!nome) {
+                alert('Digita o nome do cliente!');
+                return;
+            }
+            
+            // Gerar key aleatória
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let key = 'RV-';
+            for(let i = 0; i < 12; i++) {
+                key += chars[Math.floor(Math.random() * chars.length)];
+                if(i % 4 === 3 && i < 11) key += '-';
+            }
+            
+            // Calcular expiração
+            const hoje = new Date();
+            const expira = new Date(hoje);
+            expira.setDate(expira.getDate() + tiposKey[tipo].dias);
+            
+            // Criar key
+            const novaKey = {
+                key: key,
+                usuario: nome,
+                tipo: tipo,
+                criada: hoje.toISOString(),
+                expira: expira.toISOString(),
+                usada: false,
+                ativa: true
+            };
+            
+            bancoDeDados.keys.push(novaKey);
+            salvarDados();
+            
+            // Mostrar key gerada
+            const divKey = document.getElementById('keyGerada');
+            divKey.style.display = 'block';
+            divKey.innerHTML = `
+                <div style="color: #00ff00; font-size: 14px; margin-bottom: 10px;">✅ KEY GERADA!</div>
+                <strong style="color: #ff0000; font-size: 24px;">${key}</strong><br>
+                <div style="margin-top: 10px; color: #666;">
+                    👤 ${nome}<br>
+                    📅 Expira: ${expira.toLocaleDateString()}
+                </div>
+            `;
+            
+            document.getElementById('nomeCliente').value = '';
+        }
+        
+        // =============================================
+        // ATUALIZAR TUDO
+        // =============================================
+        function atualizarTudo() {
+            atualizarStats();
+            atualizarListaKeys();
+            atualizarListaClientes();
+        }
+        
+        function atualizarStats() {
+            const hoje = new Date();
+            
+            let ativas = 0;
+            let expiradas = 0;
+            
+            bancoDeDados.keys.forEach(k => {
+                const expira = new Date(k.expira);
+                if(!k.usada && k.ativa && hoje <= expira) {
+                    ativas++;
+                } else {
+                    expiradas++;
+                }
+            });
+            
+            document.getElementById('totalKeys').innerText = bancoDeDados.keys.length;
+            document.getElementById('keysAtivas').innerText = ativas;
+            document.getElementById('keysExpiradas').innerText = expiradas;
+            document.getElementById('totalClientes').innerText = bancoDeDados.usuarios.length;
+        }
+        
+        function atualizarListaKeys() {
+            const filtro = document.getElementById('filtroKeys').value;
+            const busca = document.getElementById('buscaKey').value.toLowerCase();
+            const hoje = new Date();
+            
+            let keysFiltradas = bancoDeDados.keys;
+            
+            // Aplicar filtro
+            if(filtro === 'ATIVAS') {
+                keysFiltradas = keysFiltradas.filter(k => {
+                    const expira = new Date(k.expira);
+                    return !k.usada && k.ativa && hoje <= expira;
+                });
+            } else if(filtro === 'EXPIRADAS') {
+                keysFiltradas = keysFiltradas.filter(k => {
+                    const expira = new Date(k.expira);
+                    return hoje > expira || k.usada || !k.ativa;
+                });
+            } else if(filtro === 'USADAS') {
+                keysFiltradas = keysFiltradas.filter(k => k.usada);
+            } else if(filtro === 'VITALICIAS') {
+                keysFiltradas = keysFiltradas.filter(k => k.tipo === 'VITALICIA');
+            }
+            
+            // Aplicar busca
+            if(busca) {
+                keysFiltradas = keysFiltradas.filter(k => 
+                    k.key.toLowerCase().includes(busca) || 
+                    k.usuario.toLowerCase().includes(busca)
+                );
+            }
+            
+            const lista = document.getElementById('listaKeys');
+            lista.innerHTML = '';
+            
+            if(keysFiltradas.length === 0) {
+                lista.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">Nenhuma key encontrada</div>';
+                return;
+            }
+            
+            keysFiltradas.sort((a, b) => new Date(b.criada) - new Date(a.criada));
+            
+            keysFiltradas.forEach(k => {
+                const expira = new Date(k.expira);
+                const isExpirada = hoje > expira;
+                const isAtiva = !k.usada && k.ativa && !isExpirada;
+                
+                let classe = 'key-expirada';
+                let badge = 'EXPIRADA';
+                let badgeClasse = 'badge-expirada';
+                
+                if(k.tipo === 'VITALICIA') {
+                    classe = 'key-vitalicia';
+                    badge = 'VITALÍCIA';
+                    badgeClasse = 'badge-vitalicia';
+                } else if(isAtiva) {
+                    classe = 'key-ativa';
+                    badge = 'ATIVA';
+                    badgeClasse = 'badge-ativa';
+                }
+                
+                if(k.usada) {
+                    classe = 'key-usada';
+                    badge = 'USADA';
+                }
+                
+                lista.innerHTML += `
+                    <div class="key-item ${classe}">
+                        <div class="key-info">
+                            <strong style="color: #ff0000;">${k.key}</strong>
+                            <span class="badge ${badgeClasse}">${badge}</span>
+                        </div>
+                        <div style="margin-top: 8px; color: #666; font-size: 12px;">
+                            👤 ${k.usuario} | 📅 ${new Date(k.criada).toLocaleDateString()}
+                        </div>
+                        <div style="color: #666; font-size: 12px;">
+                            ⏰ Expira: ${new Date(k.expira).toLocaleDateString()}
+                        </div>
+                        <div class="acoes">
+                            <button onclick="copiarKey('${k.key}')" style="background: #00ff00; color: black;">📋 COPIAR</button>
+                            <button onclick="desativarKey('${k.key}')" style="background: #ff0000;">❌ DESATIVAR</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function atualizarListaClientes() {
+            const lista = document.getElementById('listaClientes');
+            lista.innerHTML = '';
+            
+            if(bancoDeDados.usuarios.length === 0) {
+                lista.innerHTML = '<div style="text-align: center; padding: 20px; color: #666;">Nenhum cliente registrado</div>';
+                return;
+            }
+            
+            bancoDeDados.usuarios.forEach(u => {
+                // Ver quantas keys esse cliente tem
+                const keysCliente = bancoDeDados.keys.filter(k => k.usuario === u.usuario);
+                const keysAtivas = keysCliente.filter(k => {
+                    const expira = new Date(k.expira);
+                    return !k.usada && k.ativa && new Date() <= expira;
+                }).length;
+                
+                lista.innerHTML += `
+                    <div class="key-item key-ativa">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong style="color: #00ff00;">${u.usuario}</strong>
+                            <span class="badge badge-ativa">${keysAtivas} keys ativas</span>
+                        </div>
+                        <div style="margin-top: 8px; color: #666; font-size: 12px;">
+                            📅 Registro: ${new Date().toLocaleDateString()}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        
+        function filtrarKeys() {
+            atualizarListaKeys();
+        }
+        
+        function copiarKey(key) {
+            navigator.clipboard.writeText(key).then(() => {
+                alert('✅ Key copiada!');
+            });
+        }
+        
+        function desativarKey(key) {
+            if(confirm('Tem certeza que quer desativar essa key?')) {
+                const k = bancoDeDados.keys.find(k => k.key === key);
+                if(k) {
+                    k.ativa = false;
+                    salvarDados();
+                }
+            }
+        }
+        
+        function resetarSistema() {
+            if(confirm('⚠️ ISSO VAI APAGAR TODAS AS KEYS E CLIENTES! CONTINUA?')) {
+                if(confirm('ÚLTIMA CHANCE! TEM CERTEZA?')) {
+                    bancoDeDados.keys = [];
+                    bancoDeDados.usuarios = [];
+                    salvarDados();
+                    
+                    // Adicionar key admin
+                    bancoDeDados.keys.push({
+                        key: "RV-ADMIN-2025",
+                        usuario: "admin",
+                        tipo: "VITALICIA",
+                        criada: new Date().toISOString(),
+                        expira: new Date(9999, 11, 31).toISOString(),
+                        usada: false,
+                        ativa: true
+                    });
+                    salvarDados();
+                }
+            }
+        }
+        
+        function exportarDados() {
+            const dados = JSON.stringify(bancoDeDados, null, 2);
+            const blob = new Blob([dados], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `rv_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        }
+        
+        function importarDados() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const dados = JSON.parse(e.target.result);
+                        bancoDeDados = dados;
+                        salvarDados();
+                        alert('✅ Dados importados!');
+                    } catch {
+                        alert('❌ Arquivo inválido!');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+        
+        // Inicializar
+        carregarDados();
+        atualizarTudo();
+        setInterval(atualizarTudo, 60000); // Atualizar a cada minuto
+    </script>
+</body>
+</html>

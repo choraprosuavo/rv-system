@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYPAAS - SISTEMA DE KEYS RV</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: crosshair;
+        }
+        
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .background-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            filter: brightness(0.3) contrast(1.2);
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: -1;
+        }
+        
+        .container {
+            text-align: center;
+            background: rgba(0,0,0,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            border: 3px solid #ff0000;
+            box-shadow: 0 0 50px rgba(255,0,0,0.5);
+            backdrop-filter: blur(5px);
+            width: 90%;
+            max-width: 500px;
+        }
+        
+        h1 {
+            font-size: 40px;
+            color: #ff0000;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px #ff0000;
+            margin-bottom: 30px;
+            animation: piscar 0.5s infinite;
+        }
+        
+        @keyframes piscar {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .aba {
+            display: flex;
+            margin-bottom: 30px;
+            gap: 10px;
+        }
+        
+        .aba button {
+            flex: 1;
+            padding: 15px;
+            background: transparent;
+            border: 2px solid #ff0000;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        
+        .aba button.ativa {
+            background: #ff0000;
+            color: black;
+            box-shadow: 0 0 20px #ff0000;
+        }
+        
+        .form {
+            display: none;
+            animation: aparecer 0.5s;
+        }
+        
+        .form.ativa {
+            display: block;
+        }
+        
+        @keyframes aparecer {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #ff0000;
+            color: #00ff00;
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            border-radius: 10px;
+            outline: none;
+        }
+        
+        input:focus {
+            box-shadow: 0 0 20px #ff0000;
+        }
+        
+        button.acao {
+            width: 100%;
+            padding: 20px;
+            margin: 20px 0;
+            background: linear-gradient(45deg, #ff0000, #8b0000);
+            border: none;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid #fff;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+        
+        button.acao:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px #ff0000;
+        }
+        
+        .gerar-key {
+            background: linear-gradient(45deg, #00ff00, #008000);
+        }
+        
+        .area-logs {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #00ff00;
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            color: #00ff00;
+            text-align: left;
+            font-size: 12px;
+        }
+        
+        .key-display {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(0,0,0,0.9);
+            border: 2px solid #ff0000;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 24px;
+            color: #ff0000;
+            word-break: break-all;
+            animation: piscaKey 1s infinite;
+        }
+        
+        @keyframes piscaKey {
+            0%, 100% { border-color: #ff0000; }
+            50% { border-color: #00ff00; }
+        }
+        
+        .status-msg {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .sucesso {
+            background: rgba(0,255,0,0.2);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+        }
+        
+        .erro {
+            background: rgba(255,0,0,0.2);
+            border: 1px solid #ff0000;
+            color: #ff0000;
+        }
+        
+        .dono-panel {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid yellow;
+            border-radius: 10px;
+        }
+        
+        .dono-panel h3 {
+            color: yellow;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <video class="background-video" autoplay loop muted playsinline>
+        <source src="https://github.com/torvalds/linux/raw/master/video.mp4" type="video/mp4">
+    </video>
+    <div class="overlay"></div>
+    
+    <div class="container">
+        <h1 class="piscando">🔑 BYPAAS - RV KEYS 🔑</h1>
+        
+        <!-- Abas -->
+        <div class="aba">
+            <button id="btnLogin" class="ativa" onclick="mudarAba('login')">LOGIN</button>
+            <button id="btnRegistro" onclick="mudarAba('registro')">REGISTRO</button>
+            <button id="btnDono" onclick="mudarAba('dono')">DONO</button>
+        </div>
+        
+        <!-- Formulário de Login -->
+        <div id="formLogin" class="form ativa">
+            <input type="text" id="loginUsuario" placeholder="USUÁRIO">
+            <input type="password" id="loginSenha" placeholder="SENHA">
+            <button class="acao" onclick="fazerLogin()">ENTRAR NO SISTEMA</button>
+            <div id="loginStatus" class="status-msg"></div>
+        </div>
+        
+        <!-- Formulário de Registro -->
+        <div id="formRegistro" class="form">
+            <input type="text" id="regKey" placeholder="KEY DE ACESSO">
+            <input type="text" id="regUsuario" placeholder="CRIAR USUÁRIO">
+            <input type="password" id="regSenha" placeholder="CRIAR SENHA">
+            <button class="acao" onclick="fazerRegistro()">REGISTRAR COM KEY</button>
+            <div id="regStatus" class="status-msg"></div>
+        </div>
+        
+        <!-- Painel do Dono -->
+        <div id="formDono" class="form">
+            <input type="password" id="donoPass" placeholder="SENHA DE DONO">
+            <button class="acao gerar-key" onclick="autenticarDono()">ACESSAR PAINEL DONO</button>
+            
+            <div id="donoPanel" style="display: none;">
+                <div class="dono-panel">
+                    <h3>🔧 PAINEL DO DONO 🔧</h3>
+                    <input type="text" id="novoUsuario" placeholder="USUÁRIO PARA KEY">
+                    <button class="acao" onclick="gerarNovaKey()">GERAR NOVA KEY</button>
+                    
+                    <div id="keyGerada" class="key-display" style="display: none;"></div>
+                    
+                    <h3 style="margin-top: 20px;">📋 KEYS ATIVAS:</h3>
+                    <div id="listaKeys" class="area-logs" style="max-height: 150px;">
+                        <!-- Keys aparecem aqui -->
+                    </div>
+                </div>
+            </div>
+            
+            <div id="donoStatus" class="status-msg"></div>
+        </div>
+        
+        <!-- Logs do sistema -->
+        <div class="area-logs" id="systemLogs">
+            [SYSTEM] Aguardando autenticação...
+        </div>
+    </div>
+
+    <audio id="musica" loop>
+        <source src="https://www.myinstants.com/media/sounds/abra-o-portao.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // =============================================
+        // BANCO DE DADOS FAKE (no seu navegador)
+        // =============================================
+        let bancoDeDados = {
+            // Keys geradas pelo dono
+            keys: [
+                { key: 'RV-2025-XYZ', usuario: 'admin', ativa: true, usada: false }
+            ],
+            
+            // Usuários registrados
+            usuarios: [
+                { usuario: 'admin', senha: 'admin123' }
+            ],
+            
+            // Configuração
+            dono: {
+                senha: '123456'  // SENHA DO DONO PRA GERAR KEYS
+            }
+        };
+        
+        // Carregar dados salvos (se existirem)
+        if(localStorage.getItem('bancoRV')) {
+            bancoDeDados = JSON.parse(localStorage.getItem('bancoRV'));
+        } else {
+            salvarDados();
+        }
+        
+        function salvarDados() {
+            localStorage.setItem('bancoRV', JSON.stringify(bancoDeDados));
+        }
+        
+        function adicionarLog(mensagem, tipo = 'info') {
+            const logs = document.getElementById('systemLogs');
+            const cor = tipo === 'erro' ? '#ff0000' : (tipo === 'sucesso' ? '#00ff00' : '#ffff00');
+            const novaMsg = document.createElement('div');
+            novaMsg.style.color = cor;
+            novaMsg.style.margin = '5px 0';
+            novaMsg.innerHTML = `[${new Date().toLocaleTimeString()}] ${mensagem}`;
+            logs.appendChild(novaMsg);
+            logs.scrollTop = logs.scrollHeight;
+            
+            // Manter só últimas 20 mensagens
+            while(logs.children.length > 20) {
+                logs.removeChild(logs.firstChild);
+            }
+        }
+        
+        function mudarAba(aba) {
+            document.getElementById('btnLogin').classList.remove('ativa');
+            document.getElementById('btnRegistro').classList.remove('ativa');
+            document.getElementById('btnDono').classList.remove('ativa');
+            
+            document.getElementById('formLogin').classList.remove('ativa');
+            document.getElementById('formRegistro').classList.remove('ativa');
+            document.getElementById('formDono').classList.remove('ativa');
+            
+            if(aba === 'login') {
+                document.getElementById('btnLogin').classList.add('ativa');
+                document.getElementById('formLogin').classList.add('ativa');
+            } else if(aba === 'registro') {
+                document.getElementById('btnRegistro').classList.add('ativa');
+                document.getElementById('formRegistro').classList.add('ativa');
+            } else {
+                document.getElementById('btnDono').classList.add('ativa');
+                document.getElementById('formDono').classList.add('ativa');
+            }
+        }
+        
+        function autenticarDono() {
+            const senha = document.getElementById('donoPass').value;
+            
+            if(senha === bancoDeDados.dono.senha) {
+                document.getElementById('donoPanel').style.display = 'block';
+                document.getElementById('donoStatus').innerHTML = '';
+                adicionarLog('🔓 DONO autenticado com sucesso!', 'sucesso');
+                atualizarListaKeys();
+            } else {
+                document.getElementById('donoStatus').className = 'status-msg erro';
+                document.getElementById('donoStatus').innerHTML = '❌ SENHA DE DONO INCORRETA!';
+                adicionarLog('⚠️ Tentativa de acesso DONO negada!', 'erro');
+            }
+        }
+        
+        function gerarNovaKey() {
+            const usuario = document.getElementById('novoUsuario').value;
+            
+            if(!usuario) {
+                alert('Digita um nome de usuário pra key!');
+                return;
+            }
+            
+            // Gerar key aleatória
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let key = 'RV-';
+            for(let i = 0; i < 12; i++) {
+                key += chars[Math.floor(Math.random() * chars.length)];
+                if(i % 4 === 3 && i < 11) key += '-';
+            }
+            
+            // Salvar key
+            bancoDeDados.keys.push({
+                key: key,
+                usuario: usuario,
+                ativa: true,
+                usada: false
+            });
+            
+            salvarDados();
+            
+            // Mostrar key gerada
+            const keyDisplay = document.getElementById('keyGerada');
+            keyDisplay.style.display = 'block';
+            keyDisplay.innerHTML = `🔑 ${key}`;
+            
+            adicionarLog(`✅ Key gerada para ${usuario}: ${key}`, 'sucesso');
+            atualizarListaKeys();
+            
+            document.getElementById('novoUsuario').value = '';
+        }
+        
+        function atualizarListaKeys() {
+            const lista = document.getElementById('listaKeys');
+            lista.innerHTML = '';
+            
+            bancoDeDados.keys.forEach(k => {
+                const status = k.usada ? '🔴 USADA' : '🟢 ATIVA';
+                lista.innerHTML += `<div style="margin: 5px 0; color: ${k.usada ? '#ff0000' : '#00ff00'}">
+                    ${k.key} - ${k.usuario} [${status}]
+                </div>`;
+            });
+        }
+        
+        function fazerRegistro() {
+            const key = document.getElementById('regKey').value;
+            const usuario = document.getElementById('regUsuario').value;
+            const senha = document.getElementById('regSenha').value;
+            
+            // Validações
+            if(!key || !usuario || !senha) {
+                document.getElementById('regStatus').className = 'status-msg erro';
+                document.getElementById('regStatus').innerHTML = '❌ PREENCHE TUDO PORRA!';
+                return;
+            }
+            
+            // Verificar se key existe
+            const keyEncontrada = bancoDeDados.keys.find(k => k.key === key);
+            
+            if(!keyEncontrada) {
+                document.getElementById('regStatus').className = 'status-msg erro';
+                document.getElementById('regStatus').innerHTML = '❌ KEY INVÁLIDA!';
+                adicionarLog(`❌ Tentativa de registro com key inválida: ${key}`, 'erro');
+                return;
+            }
+            
+            if(keyEncontrada.usada) {
+                document.getElementById('regStatus').className = 'status-msg erro';
+                document.getElementById('regStatus').innerHTML = '❌ KEY JÁ FOI USADA!';
+                adicionarLog(`❌ Tentativa de usar key já usada: ${key}`, 'erro');
+                return;
+            }
+            
+            // Verificar se usuário já existe
+            if(bancoDeDados.usuarios.find(u => u.usuario === usuario)) {
+                document.getElementById('regStatus').className = 'status-msg erro';
+                document.getElementById('regStatus').innerHTML = '❌ USUÁRIO JÁ EXISTE!';
+                return;
+            }
+            
+            // Registrar usuário
+            bancoDeDados.usuarios.push({
+                usuario: usuario,
+                senha: senha
+            });
+            
+            // Marcar key como usada
+            keyEncontrada.usada = true;
+            
+            salvarDados();
+            
+            document.getElementById('regStatus').className = 'status-msg sucesso';
+            document.getElementById('regStatus').innerHTML = '✅ REGISTRO FEITO! FAÇA LOGIN!';
+            
+            adicionarLog(`✅ Novo usuário registrado: ${usuario}`, 'sucesso');
+            
+            // Limpar campos
+            document.getElementById('regKey').value = '';
+            document.getElementById('regUsuario').value = '';
+            document.getElementById('regSenha').value = '';
+            
+            // Mudar pra aba de login
+            setTimeout(() => mudarAba('login'), 2000);
+        }
+        
+        function fazerLogin() {
+            const usuario = document.getElementById('loginUsuario').value;
+            const senha = document.getElementById('loginSenha').value;
+            
+            const user = bancoDeDados.usuarios.find(u => u.usuario === usuario && u.senha === senha);
+            
+            if(user) {
+                document.getElementById('loginStatus').className = 'status-msg sucesso';
+                document.getElementById('loginStatus').innerHTML = '✅ LOGADO! REDIRECIONANDO...';
+                adicionarLog(`🔓 Usuário ${usuario} logado com sucesso!`, 'sucesso');
+                
+                // Ativar o bagulho principal
+                setTimeout(() => ativarBypaas(usuario), 1500);
+            } else {
+                document.getElementById('loginStatus').className = 'status-msg erro';
+                document.getElementById('loginStatus').innerHTML = '❌ USUÁRIO OU SENHA ERRADO!';
+                adicionarLog(`⚠️ Tentativa de login falhou: ${usuario}`, 'erro');
+            }
+        }
+        
+        function ativarBypaas(usuario) {
+            // Esconder tudo e mostrar o bagulho principal
+            document.querySelector('.container').innerHTML = `
+                <h1 class="piscando">🔥 BYPAAS ATIVADO 🔥</h1>
+                <div style="color: #00ff00; margin: 20px;">👤 ${usuario}</div>
+                <div class="status" style="color: #ff0000;">[ STATUS: INVADINDO ADMIN ]</div>
+                <div class="contador">[ CONEXÕES: <span id="conexoes">0</span> ]</div>
+                <div class="logs" id="logs" style="max-height: 300px;"></div>
+            `;
+            
+            let conexoes = 0;
+            const audio = document.getElementById('musica');
+            
+            // Tocar música
+            audio.play().catch(() => {
+                document.body.addEventListener('click', () => audio.play());
+            });
+            
+            function atualizarConexoes() {
+                conexoes += Math.floor(Math.random() * 100) + 50;
+                document.getElementById('conexoes').textContent = conexoes;
+            }
+            
+            setInterval(atualizarConexoes, 500);
+            
+            const logs = document.getElementById('logs');
+            const msgs = [
+                '[INICIANDO] Conectando ao servidor do RV...',
+                '[CONECTADO] Servidor: rv.hackear.com',
+                '[BYPAAS] Ativando protocolo de bypass...',
+                '[AVISO] Modo root ativado!',
+                '=================================',
+                '🎵 SINTO PORRADEIRO DO PENTÃO 🎵',
+                '=================================',
+                '💥 COMENDO O ADM E O SS 💥',
+                '💥 TOMA SEU CORNO 💥',
+                '[SECURITY] Firewall do RV burlado',
+                '[HACK] ADMIN TOMOU NO CU',
+                '[SISTEMA] Apagando logs do xit...',
+                '[LIMPEZA] Logs removidos com sucesso!'
+            ];
+            
+            msgs.forEach((msg, i) => {
+                setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.style.margin = '5px';
+                    div.style.color = '#00ff00';
+                    div.innerHTML = msg;
+                    logs.appendChild(div);
+                    logs.scrollTop = logs.scrollHeight;
+                }, i * 500);
+            });
+            
+            // Ficar adicionando mensagens aleatórias
+            setInterval(() => {
+                const aleatorias = [
+                    '[RV] PAU NO CU DO ADM',
+                    '[LOG] Sinto porradeiro ativado',
+                    '[SYSTEM] Pentão do RV ativo',
+                    '[BYPAAS] Conectado anonimamente'
+                ];
+                const div = document.createElement('div');
+                div.style.margin = '5px';
+                div.style.color = '#ff0000';
+                div.innerHTML = aleatorias[Math.floor(Math.random() * aleatorias.length)];
+                logs.appendChild(div);
+                logs.scrollTop = logs.scrollHeight;
+            }, 3000);
+            
+            adicionarLog(`🚀 BYPAAS ativado por ${usuario}!`, 'sucesso');
+        }
+    </script>
+</body>
+</html>
